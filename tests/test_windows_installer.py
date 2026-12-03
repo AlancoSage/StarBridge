@@ -104,6 +104,50 @@ class WindowsInstallerTests(unittest.TestCase):
                 target = stage / 'docs' / (name if name.endswith('.md') else name + '.md')
                 self.assertEqual(target.read_text('utf-8'), content)
 
+    def test_desktop_distribution_has_its_runtime_and_keeps_the_updater_compatible(self):
+        from scripts.update_runtime import manifest_check
+        from starbridge.updates import extract_package
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ('README.md', 'config.example.toml', 'requirements.txt',
+                         'requirements.lock.txt', '星桥.bat'):
+                (root / name).write_text('deployment', encoding='utf-8')
+            (root / 'starbridge').mkdir()
+            for name in ('app.py', '__main__.py'):
+                (root / 'starbridge' / name).write_text('pass\n', encoding='utf-8')
+            (root / 'starbridge/__init__.py').write_text(
+                f'__version__ = {builder.__version__!r}\n', encoding='utf-8')
+
+            desktop_files = root / 'compiled'
+            for name in builder.DESKTOP_FILES:
+                path = desktop_files / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(name, encoding='utf-8')
+            (desktop_files / 'desktop-runtime/unused.txt').write_text('private scratch', encoding='utf-8')
+            (root / 'VexBot.exe').write_text('stale installation', encoding='utf-8')
+            update = root / 'update.zip'
+            desktop = root / 'desktop.zip'
+            with patch.object(builder, 'ROOT', root):
+                builder.build(update, desktop_output=desktop, desktop_files=desktop_files)
+            stage = root / 'stage'
+            manifest_check(extract_package(update, stage), stage)
+            with zipfile.ZipFile(update) as update_package, zipfile.ZipFile(desktop) as desktop_package:
+                source = {name.removeprefix('StarBridge/'): update_package.read(name)
+                          for name in update_package.namelist() if name != 'StarBridge/update.json'}
+                shipped = {name.removeprefix('VexBot/'): desktop_package.read(name)
+                           for name in desktop_package.namelist()}
+                extras = {name: (desktop_files / name).read_bytes() for name in builder.DESKTOP_FILES}
+                self.assertEqual(shipped, {**source, **extras})
+                self.assertTrue(extras.keys().isdisjoint(source))
+            with self.assertRaisesRegex(ValueError, '完整的VexBot部署包'):
+                extract_package(desktop, root / 'invalid-stage')
+
+            loader = 'desktop-runtime/runtimes/win-arm64/native/WebView2Loader.dll'
+            (desktop_files / loader).unlink()
+            with patch.object(builder, 'ROOT', root), self.assertRaisesRegex(ValueError, loader):
+                builder.build(update, desktop_output=desktop, desktop_files=desktop_files)
+
     def test_rebranded_downloads_keep_paths_accepted_by_existing_supervisors(self):
         from starbridge.updates import extract_package
         from scripts.update_runtime import manifest_check

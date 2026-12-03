@@ -25,6 +25,9 @@ bridge-mods/*/run/
 bridge-fabric/build/
 bridge-fabric/run/
 dist/
+/VexBot.exe
+/VexBot.exe.config
+/desktop-runtime/
 
 # 本地环境、日志与私密凭据
 .env

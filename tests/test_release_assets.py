@@ -286,6 +286,31 @@ class NativeReleaseAssetTests(unittest.TestCase):
         for path in assets[:-1]:
             self.assertIn(release.digest(path) + '  ' + path.name, checksums)
 
+        (self.root / 'desktop').mkdir()
+        (self.root / 'desktop/build.ps1').write_text('desktop source', encoding='utf-8')
+        calls.clear()
+
+        def run_with_desktop(args, **kwargs):
+            if '-OutputPath' in args:
+                calls.append(args)
+                Path(args[args.index('-OutputPath') + 1]).write_bytes(b'compiled desktop')
+                return
+            run(args, **kwargs)
+            if '--desktop-output' in args:
+                output = Path(args[args.index('--desktop-output') + 1])
+                build_dir = Path(args[args.index('--desktop-files') + 1])
+                self.assertEqual((build_dir / 'VexBot.exe').read_bytes(), b'compiled desktop')
+                output.write_bytes(b'portable desktop package')
+
+        with (patch.object(release.subprocess, 'run', side_effect=run_with_desktop),
+              patch.object(release.shutil, 'which', return_value='pwsh.exe')):
+            _, desktop_assets = release.build(self.root)
+        self.assertEqual(len(calls), 3)
+        output = self.root / 'dist/VexBot-Desktop-Windows-0.6.7.zip'
+        self.assertEqual(set(desktop_assets) - set(assets), {output})
+        self.assertEqual(output.read_bytes(), b'portable desktop package')
+        self.assertIn(release.digest(output) + '  ' + output.name, desktop_assets[-1].read_text('utf-8').splitlines())
+
 
 class ProxyReleaseAssetTests(unittest.TestCase):
     CORE = ('MyrinbotVelocity', 'BridgeHttp', 'BridgeConfig', 'NativeAuth', 'LimboAuthAdapter', 'LibreLoginAuth', 'Ownership')

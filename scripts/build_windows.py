@@ -13,8 +13,36 @@ from starbridge.branding import ARTIFACT_PREFIX, artifact_path
 from starbridge.game_bridges import bridge_catalog
 from scripts.update_runtime import managed
 
+DESKTOP_FILES = (
+    'VexBot.exe',
+    'VexBot.exe.config',
+    'desktop-runtime/LICENSE.txt',
+    'desktop-runtime/NOTICE.txt',
+    'desktop-runtime/Microsoft.Web.WebView2.Core.dll',
+    'desktop-runtime/Microsoft.Web.WebView2.WinForms.dll',
+    'desktop-runtime/runtimes/win-x86/native/WebView2Loader.dll',
+    'desktop-runtime/runtimes/win-x64/native/WebView2Loader.dll',
+    'desktop-runtime/runtimes/win-arm64/native/WebView2Loader.dll',
+)
 
-def build(output):
+
+def write_package(output, files, folder, manifest=None):
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(output, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
+        for name, path in sorted(files.items()):
+            if path.is_symlink() or not path.is_file():
+                raise ValueError(f'Invalid deployment file: {name}')
+            archive.write(path, f'{folder}/{name}')
+        if manifest is not None:
+            archive.writestr(f'{folder}/update.json', json.dumps(manifest, ensure_ascii=False, sort_keys=True))
+
+
+def build(output, *, desktop_output=None, desktop_files=None):
+    if (desktop_output is None) != (desktop_files is None):
+        raise ValueError('Specify both the desktop output and the desktop build directory')
+    if desktop_output is not None and desktop_output.resolve() == output.resolve():
+        raise ValueError('Desktop and updater packages require separate output paths')
+
     names = ['README.md', 'config.example.toml', 'requirements.txt', 'requirements.lock.txt',
              '星桥.bat']
     extensions = {'starbridge': {'.py', '.js', '.css', '.html'}, 'scripts': {'.py'},
@@ -44,19 +72,27 @@ def build(output):
             files['docs/' + (name if path.suffix == '.md' else name + '.md')] = path
     manifest = {'format': 'starbridge-update-v1', 'protocol': 1, 'version': __version__,
                 'files': {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in sorted(files.items()) if managed(name)}}
-    output.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(output, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
-        for name, path in sorted(files.items()):
-            if path.is_symlink() or not path.is_file():
-                raise ValueError(f'Invalid deployment file: {name}')
-            archive.write(path, f'StarBridge/{name}')
-        archive.writestr('StarBridge/update.json', json.dumps(manifest, ensure_ascii=False, sort_keys=True))
+    desktop = {}
+    if desktop_files is not None:
+        desktop = {name: desktop_files / name for name in DESKTOP_FILES}
+        for name, path in desktop.items():
+            if path.is_symlink() or not path.is_file() or not path.stat().st_size:
+                raise ValueError(f'Invalid desktop build file: {name}')
+    write_package(output, files, 'StarBridge', manifest)
+    if desktop_output is not None:
+        # Older supervisors reject unmanaged files, so the desktop edition is a
+        # separate portable distribution rather than an updater package.
+        write_package(desktop_output, {**files, **desktop}, 'VexBot')
     return len(files)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--output', type=Path, default=ROOT / 'dist' / f'{ARTIFACT_PREFIX}-Windows-{__version__}.zip')
+    parser.add_argument('--desktop-output', type=Path)
+    parser.add_argument('--desktop-files', type=Path)
     args = parser.parse_args()
-    count = build(args.output)
+    count = build(args.output, desktop_output=args.desktop_output, desktop_files=args.desktop_files)
     print(f'{args.output.resolve()} ({count} files)')
+    if args.desktop_output is not None:
+        print(f'{args.desktop_output.resolve()} ({count + len(DESKTOP_FILES)} files)')

@@ -52,6 +52,10 @@ VexBot 自有代码采用 `AGPL-3.0-or-later`，见 [LICENSE](https://github.com
 | qrcode | 8.2 | [BSD-3-Clause](https://github.com/lincolnloop/python-qrcode/blob/v8.2/LICENSE)，用于本地生成付款二维码 |
 | colorama | 0.4.6（Windows） | [BSD-3-Clause](https://github.com/tartley/colorama/blob/0.4.6/LICENSE.txt)，qrcode 的 Windows 终端依赖 |
 
+## Windows 桌面端的 WebView2 SDK
+
+桌面程序构建使用 Microsoft WebView2 SDK 1.0.4370.26。桌面包在 `desktop-runtime/` 分发两个 SDK 托管程序集和各架构的原生加载器，同时附上该包的 `LICENSE.txt` 与 `NOTICE.txt`。 [Microsoft.Web.WebView2](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4370.26)
+
 ## 控制台字体
 
 `starbridge/panel_font.py` 嵌入 Adobe 官方 **Source Han Sans CN VF（思源黑体简体中文地区版，2.005R）** 的原始 WOFF2 字体，支持连续字重 **250–900**。上游为 [adobe-fonts/source-han-sans](https://github.com/adobe-fonts/source-han-sans/blob/6c709ca72d3d7c46ab42ebecc1a26e7d69595a37/Variable/WOFF2/TTF/Subset/SourceHanSansCN-VF.ttf.woff2)，固定提交 `6c709ca72d3d7c46ab42ebecc1a26e7d69595a37`，原始字体大小 `7,711,988` 字节，SHA256 为 `f971e3bff46f76b49e1d5510556c2297c618ec4b491a295a4e741cdd38257799`。

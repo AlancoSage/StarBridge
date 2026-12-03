@@ -1,6 +1,6 @@
 # 快速开始：完成第一次群服联动
 
-适用版本：Bot **0.6.41**，Paper / Spigot / Folia 插件 **0.5.6**。
+适用版本：Bot **0.6.42**，Paper / Spigot / Folia 插件 **0.5.6**。
 
 本页以 OneBot 接入为例。使用 QQ 官机时，Bot 与游戏端安装相同，QQ 连接部分改按 [QQ 官方机器人接入](qq-official.md) 操作；官机群内发送指令和联动消息需要先 @机器人。
 
@@ -23,7 +23,7 @@
 
 | 系统 | 安装方式 | 完成标志 |
 | --- | --- | --- |
-| Windows | 部署 ZIP 完整解压后双击 `星桥.bat`，源码使用 `VexBot.bat`；也可按 [Windows 手动安装](windows-installation.md#方式二-windows-手动安装) 操作 | 自动部署会在面板就绪后打开浏览器 |
+| Windows | 桌面版 ZIP 解压后双击 `VexBot.exe`，标准部署包使用 `星桥.bat`，源码可使用 `VexBot.bat`。详见 [Windows 安装](windows-installation.md) | 桌面版在独立窗口中打开控制台，批处理启动后打开浏览器 |
 | Linux | 按 [Linux 安装与运行](linux-installation.md) 创建虚拟环境、安装锁定依赖、生成配置并启动 | 终端显示管理面板已启动 |
 
 本机浏览器打开 [管理面板](http://127.0.0.1:5800/)，填写自己的用户名和密码登录。首次没有服主账号时，点击「创建服主账号」，使用项目根目录 `config.toml` 的 `[app]` → `admin_token` 完成首次授权并设置用户名和密码，再回到普通登录。已有团队账号可直接使用；已有配置时保留原配置，不要重复初始化。

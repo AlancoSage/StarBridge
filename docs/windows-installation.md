@@ -1,10 +1,22 @@
 # Windows 安装与运行
 
-适用版本：Bot **0.6.28**。本页负责安装、启动和停止主程序；启动后按 [快速开始](quick-start.md) 接入游戏服务器与 QQ。
+适用版本为 Bot **0.6.42**。启动后可按 [快速开始](quick-start.md) 接入游戏服务器与 QQ。
 
 适用于 Windows 10 / 11 和具有桌面环境的 Windows Server。需要能访问 Python 官网和 Python 包索引的网络；Bot 不需要显卡。
 
 Linux 用户请阅读 [Linux 安装与运行](linux-installation.md)。BAT 安装入口仅用于 Windows：源码检出推荐 `VexBot.bat`；部署 ZIP 为兼容已有升级器保留 `星桥.bat`。本页以 ZIP 中的文件名演示，该脚本可自行重命名为 `VexBot.bat` 后使用，功能相同。
+
+## Windows 桌面端
+
+1. 下载 [VexBot-Desktop-Windows-0.6.42.zip](https://github.com/AlancoSage/StarBridge/releases/download/v0.6.42/VexBot-Desktop-Windows-0.6.42.zip)，完整解压到可写目录。
+2. 双击 `VexBot.exe`。首次启动自动准备 Python 和依赖，通常需要联网。已有安装可将 `VexBot.exe`、`VexBot.exe.config` 和 `desktop-runtime` 一起放到原部署目录，再启动以使用原有的配置和玩家数据。
+3. 在窗口里用原控制台账号登录。全新部署按窗口提示创建服主账号。
+
+桌面端使用 Microsoft Edge WebView2 Evergreen 和 .NET Framework 4.8 或更新版本。缺少 WebView2 时，可从微软官网下载，或用窗口里的按钮在浏览器打开已启动的控制台。 [Microsoft WebView2 下载](https://developer.microsoft.com/microsoft-edge/webview2/#download)
+
+关闭桌面窗口后，Bot 继续在后台运行。需要停止服务时可使用原启动脚本。桌面版安装包用于手动解压，面板的在线更新使用标准 Windows 部署包。要更新桌面程序本身，关闭窗口后从新版桌面包替换上述三个文件或目录。
+
+源码检出可以在 Windows PowerShell 中运行 `powershell.exe -ExecutionPolicy Bypass -File .\desktop\build.ps1`，构建成功后双击项目目录的 `VexBot.exe`。
 
 ## 准备
 

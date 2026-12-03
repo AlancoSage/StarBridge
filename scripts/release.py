@@ -266,8 +266,23 @@ def build(root=ROOT):
     # 0.5.x predates the supervised update protocol and is deliberately marked manual.
     automatic = (root/'scripts/update_runtime.py').is_file()
     bot = dist/f'{prefix}-{"Windows" if automatic else "Bot"}-{version}.zip'
+    desktop = None
     if automatic:
-        subprocess.run([sys.executable,str(root/'scripts/build_windows.py'),'--output',str(bot)],check=True,cwd=root)
+        package = [sys.executable, str(root/'scripts/build_windows.py'), '--output', str(bot)]
+        desktop_script = root/'desktop/build.ps1'
+        if desktop_script.is_file():
+            powershell = shutil.which('pwsh.exe') or shutil.which('powershell.exe')
+            if powershell is None:
+                raise ValueError('构建桌面发布包需要 Windows PowerShell 或 PowerShell 7')
+            desktop = dist/f'{prefix}-Desktop-Windows-{version}.zip'
+            with tempfile.TemporaryDirectory(prefix='desktop-build-', dir=dist) as directory:
+                executable = Path(directory)/'VexBot.exe'
+                subprocess.run([powershell, '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
+                                '-File', str(desktop_script), '-OutputPath', str(executable)], check=True, cwd=root)
+                subprocess.run([*package, '--desktop-output', str(desktop), '--desktop-files', directory],
+                               check=True, cwd=root)
+        else:
+            subprocess.run(package, check=True, cwd=root)
     else:
         names = ['README.md','config.example.toml','requirements.txt']
         for directory,suffixes in {'starbridge':{'.py','.js','.css','.html'},'docs':{'.md'},'examples':{'.js','.json'},'scripts':{'.py'}}.items():
@@ -295,6 +310,9 @@ def build(root=ROOT):
             shutil.copyfile(path, alias)
             aliases.append(alias)
         assets.extend(aliases)
+    if desktop is not None:
+        # Existing updaters only need the legacy names of the original assets.
+        assets.append(desktop)
     checksums = dist/'SHA256SUMS.txt'
     checksums.write_text(''.join(f'{digest(p)}  {p.name}\n' for p in assets),encoding='utf-8')
     return version,[*assets,checksums]
